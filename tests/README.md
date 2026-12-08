@@ -15,6 +15,7 @@ node tests/test-uninvoiced.cjs        # non-Monday cutoff warning + shifts no in
 node tests/test-coa-window.cjs        # COA dates reach the previous cutoff; invoiced days warn
 node tests/test-lunch-stale.cjs        # a page left open cannot overwrite a recorded lunch
 node tests/test-password-reset.cjs    # forgot-password reports a failed send; echoes the address
+node tests/test-request-next-cutoff.cjs # invoice panel says when the next cutoff opens
 ```
 
 They live in the repo on purpose: earlier suites were written in a temp

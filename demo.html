@@ -10351,9 +10351,20 @@ function renderEmpRequestPanel() {
     const stateTxt = existing.workflow === 'requested'
       ? 'has been requested and is awaiting admin review'
       : 'already has an invoice';
+    /* Say when the NEXT one opens. On 2026-12-08 April (twice a month,
+     * Nov 24 - Dec 8) saw only "Nov 9 - 23 already has an invoice" on the
+     * last day of her cutoff, with no button and no hint that it opens once
+     * she clocks out that day - so it read as "cannot generate invoice". */
+    let nextTxt = '';
+    if (cur && cyc.start !== cur.start) {
+      const curTxt = `<strong style="color:var(--ink)">${fmtDate(cur.start)} – ${fmtDate(cur.end)}</strong>`;
+      nextTxt = today() === cur.end
+        ? `<br>Your current cutoff (${curTxt}) ends <strong style="color:var(--ink)">today</strong> — you can request its invoice as soon as you clock out after today's shift.`
+        : `<br>Your next invoice is for ${curTxt}. You can request it once that cutoff's last shift is done.`;
+    }
     panel.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
       <span style="font-size:12px; color:var(--ink-soft);">
-        Your last completed cutoff (<strong style="color:var(--ink)">${periodTxt}</strong>) ${stateTxt}.
+        Your last completed cutoff (<strong style="color:var(--ink)">${periodTxt}</strong>) ${stateTxt}.${nextTxt}
       </span>
     </div>`;
     return;
