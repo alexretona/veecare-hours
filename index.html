@@ -10110,8 +10110,29 @@ function empRequestableCutoff() {
   /* The cutoff you're currently "in" becomes invoiceable the moment its work is
    * actually finished — which can be the last day itself, right after clocking
    * out. Otherwise the most recently COMPLETED one is exactly one step back. */
-  if (cycleReadyToInvoice(u, cyc)) return cyc;
-  return shiftCycle(u, cyc, -1);
+  return trimInvoicedStart(u, cycleReadyToInvoice(u, cyc) ? cyc : shiftCycle(u, cyc, -1));
+}
+
+/* A cutoff whose first days an earlier invoice already covers starts the day
+ * after that invoice instead. Happens when a schedule changes: April's moved
+ * to the 5th/20th on 2026-12-08, so her first new cutoff (Nov 21 - Dec 5)
+ * overlapped invoice #109 (Nov 9 - 23) - requesting it whole would have billed
+ * Nov 21 - 23 twice. Also Jona's #081 (Oct 6 - 19) against Oct 19 - 30.
+ * Returns the cutoff unchanged when nothing overlaps its start; otherwise a copy with
+ * the later `start`, `trimmedBy` (the invoice) and `fullStart`, plus
+ * `fullyInvoiced` when invoices cover the whole cutoff. */
+function trimInvoicedStart(u, cyc) {
+  if (!u || !cyc) return cyc;
+  let start = cyc.start, by = null;
+  for (let guard = 0; guard < 50; guard++) {
+    const inv = D.invoices.find(i => i.userId === u.id && i.periodStart && i.periodEnd &&
+      i.periodStart <= start && i.periodEnd >= start);
+    if (!inv) break;
+    by = inv;
+    start = addDays(inv.periodEnd, 1);
+  }
+  if (!by) return cyc;
+  return Object.assign({}, cyc, { start, trimmedBy: by, fullStart: cyc.start, fullyInvoiced: start > cyc.end });
 }
 
 function renderEmpRequestPanel() {
@@ -10140,10 +10161,16 @@ function renderEmpRequestPanel() {
   /* One request/invoice per cutoff: if ANY invoice already covers this exact
    * period (requested, draft the admin already started, sent, etc.), the
    * button goes away and the note explains why. */
-  const existing = D.invoices.find(i =>
+  const existing = cyc.fullyInvoiced ? cyc.trimmedBy : D.invoices.find(i =>
     i.userId === u.id && i.periodStart === cyc.start && i.periodEnd === cyc.end);
 
-  const periodTxt = `${fmtDate(cyc.start)} – ${fmtDate(cyc.end)}`;
+  const periodTxt = cyc.fullyInvoiced
+    ? `${fmtDate(cyc.fullStart)} – ${fmtDate(cyc.end)}`
+    : `${fmtDate(cyc.start)} – ${fmtDate(cyc.end)}`;
+  /* Say why a cutoff starts later than its schedule. */
+  const trimTxt = (cyc.trimmedBy && !cyc.fullyInvoiced)
+    ? ` <span style="color:var(--ink-muted);">(starts ${fmtDate(cyc.start)}: ${fmtDate(cyc.fullStart)} – ${fmtDate(addDays(cyc.start, -1))} ${cyc.start === addDays(cyc.fullStart, 1) ? 'is' : 'are'} already on invoice #${cyc.trimmedBy.invoiceNo || ''})</span>`
+    : '';
 
   if (existing) {
     const stateTxt = existing.workflow === 'requested'
@@ -10154,7 +10181,7 @@ function renderEmpRequestPanel() {
      * last day of her cutoff, with no button and no hint that it opens once
      * she clocks out that day - so it read as "cannot generate invoice". */
     let nextTxt = '';
-    if (cur && cyc.start !== cur.start) {
+    if (cur && cyc.index !== cur.index) {
       const curTxt = `<strong style="color:var(--ink)">${fmtDate(cur.start)} – ${fmtDate(cur.end)}</strong>`;
       nextTxt = today() === cur.end
         ? `<br>Your current cutoff (${curTxt}) ends <strong style="color:var(--ink)">today</strong> — you can request its invoice as soon as you clock out after today's shift.`
@@ -10170,7 +10197,7 @@ function renderEmpRequestPanel() {
 
   panel.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
     <span style="font-size:12px; color:var(--ink-soft);">
-      Your last completed cutoff: <strong style="color:var(--ink)">${periodTxt}</strong> — you can request your invoice for this period.
+      Your last completed cutoff: <strong style="color:var(--ink)">${periodTxt}</strong>${trimTxt} — you can request your invoice for this period.
     </span>
     <button class="btn btn-navy btn-sm" onclick="requestInvoice()">Request invoice</button>
   </div>`;
@@ -10183,7 +10210,7 @@ function requestInvoice() {
 
   /* Re-check for duplicates right before opening the review step (the page
    * could have been open a while). */
-  const existing = D.invoices.find(i =>
+  const existing = cyc.fullyInvoiced ? cyc.trimmedBy : D.invoices.find(i =>
     i.userId === u.id && i.periodStart === cyc.start && i.periodEnd === cyc.end);
   if (existing) { toast('An invoice already exists for that period.'); renderEmpRequestPanel(); return; }
 

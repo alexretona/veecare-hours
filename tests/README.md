@@ -16,6 +16,7 @@ node tests/test-coa-window.cjs        # COA dates reach the previous cutoff; inv
 node tests/test-lunch-stale.cjs        # a page left open cannot overwrite a recorded lunch
 node tests/test-password-reset.cjs    # forgot-password reports a failed send; echoes the address
 node tests/test-request-next-cutoff.cjs # invoice panel says when the next cutoff opens
+node tests/test-cutoff-overlap.cjs     # a requestable cutoff never re-bills days an earlier invoice covers
 ```
 
 They live in the repo on purpose: earlier suites were written in a temp
