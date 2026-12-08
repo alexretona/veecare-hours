@@ -473,6 +473,12 @@ A cutoff is invoiceable when the WORK is done, not when the calendar says so:
   releases on the Friday for a day shift, and on the Saturday for a night shift
   whose Friday-dated entry closed at 5am.
 
+When the requestable cutoff is already invoiced, the employee panel also says
+when the NEXT one opens ("ends today — request it as soon as you clock out" on
+its last day). Without that line, April on 2026-12-08 saw only "Nov 9 – 23
+already has an invoice" on the last day of Nov 24 – Dec 8, and HR reported it as
+"cannot generate invoice". Tests: `tests/test-request-next-cutoff.cjs`.
+
 There is **no realtime subscription** anywhere in this app. Every admin panel is
 a page-load snapshot; that is why the overview has a Refresh button.
 
