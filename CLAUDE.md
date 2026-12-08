@@ -479,6 +479,16 @@ its last day). Without that line, April on 2026-12-08 saw only "Nov 9 – 23
 already has an invoice" on the last day of Nov 24 – Dec 8, and HR reported it as
 "cannot generate invoice". Tests: `tests/test-request-next-cutoff.cjs`.
 
+**A requestable cutoff starts after any invoice that covers its first days**
+(`trimInvoicedStart`, inside `empRequestableCutoff()`). On 2026-12-08 April's
+twice-a-month schedule moved from 9th–23rd / 24th–8th to the 5th/20th (anchor
+Nov 21); her first new cutoff, Nov 21 – Dec 5, overlapped invoice #109
+(Nov 9 – 23), so it is offered as **Nov 24 – Dec 5** with a note naming #109.
+A cutoff an invoice covers completely reads as already invoiced. Only an
+overlap at the START is trimmed. A fixed-salary stub still pre-fills the full
+`cycleSalary()`; HR sets the real amount on approval.
+Tests: `tests/test-cutoff-overlap.cjs`.
+
 There is **no realtime subscription** anywhere in this app. Every admin panel is
 a page-load snapshot; that is why the overview has a Refresh button.
 
